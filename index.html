@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎂 Украсить Торт 2D</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{overflow:hidden;font-family:'Georgia',serif;
+  background:linear-gradient(160deg,#fce4ec 0%,#f3e5f5 55%,#e8eaf6 100%);
+  user-select:none;}
+canvas{display:block;cursor:crosshair;}
+
+#toolbar{position:fixed;bottom:0;left:0;right:0;
+  background:rgba(255,255,255,.88);backdrop-filter:blur(10px);
+  border-top:2px solid rgba(233,30,99,.15);
+  padding:8px 12px 10px;display:flex;align-items:center;gap:7px;flex-wrap:wrap;z-index:10;}
+.tbtn{width:54px;height:54px;background:#fff;border:2px solid rgba(0,0,0,.08);
+  border-radius:14px;font-size:22px;cursor:pointer;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px;
+  box-shadow:0 2px 7px rgba(0,0,0,.07);transition:transform .1s,border-color .1s;}
+.tbtn:hover{transform:scale(1.1);}
+.tbtn.active{border-color:#e91e63;box-shadow:0 0 0 3px rgba(233,30,99,.22);}
+.tnm{font-size:7.5px;color:#aaa;}
+.sep{width:1px;height:40px;background:rgba(0,0,0,.09);margin:0 2px;}
+.fcbtn{width:32px;height:32px;border-radius:50%;border:3px solid transparent;
+  cursor:pointer;transition:transform .1s,border-color .1s;flex-shrink:0;}
+.fcbtn:hover{transform:scale(1.15);}
+.fcbtn.active{border-color:#e91e63;box-shadow:0 0 0 2px rgba(233,30,99,.3);}
+#undobtn{padding:7px 13px;background:rgba(255,255,255,.7);border:1.5px solid rgba(0,0,0,.1);
+  border-radius:12px;font-size:12px;color:#888;cursor:pointer;font-family:inherit;}
+#clearbtn{padding:7px 13px;background:rgba(255,255,255,.7);border:1.5px solid rgba(0,0,0,.1);
+  border-radius:12px;font-size:12px;color:#888;cursor:pointer;font-family:inherit;}
+#donebtn{margin-left:auto;padding:9px 20px;
+  background:linear-gradient(135deg,#f06292,#e91e63);
+  color:#fff;border:none;border-radius:18px;font-size:14px;font-weight:bold;
+  cursor:pointer;font-family:inherit;box-shadow:0 3px 12px rgba(233,30,99,.3);}
+#donebtn:hover{transform:scale(1.04);}
+#tip{position:fixed;top:12px;left:50%;transform:translateX(-50%);
+  background:rgba(255,255,255,.82);backdrop-filter:blur(6px);border-radius:18px;
+  padding:7px 18px;font-size:13px;color:#c2185b;
+  box-shadow:0 2px 10px rgba(0,0,0,.1);pointer-events:none;transition:opacity .5s;}
+.sparkle{position:fixed;pointer-events:none;z-index:200;font-size:26px;
+  animation:spk .9s ease-out forwards;}
+@keyframes spk{from{opacity:1;transform:scale(0) rotate(0)}
+  to{opacity:0;transform:scale(1.6) rotate(200deg) translateY(-70px)}}
+#congrats{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:10px;background:rgba(252,228,236,.55);backdrop-filter:blur(5px);z-index:100;}
+#congrats.show{display:flex;}
+#congrats h1{font-size:44px;color:#c2185b;animation:bob .55s ease infinite alternate;}
+#congrats p{font-size:17px;color:#7b1fa2;}
+#congrats button{margin-top:12px;padding:11px 28px;background:linear-gradient(135deg,#f06292,#e91e63);
+  color:#fff;border:none;border-radius:22px;font-size:15px;cursor:pointer;font-family:inherit;}
+@keyframes bob{from{transform:scale(1)}to{transform:scale(1.07)}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="tip">🎂 Выбери инструмент и кликай по торту!</div>
+
+<div id="toolbar">
+  <button class="tbtn active" data-tool="strawberry">🍓<span class="tnm">Клубника</span></button>
+  <button class="tbtn" data-tool="blueberry">🫐<span class="tnm">Черника</span></button>
+  <button class="tbtn" data-tool="cherry">🍒<span class="tnm">Вишня</span></button>
+  <button class="tbtn" data-tool="kiwi">🥝<span class="tnm">Киви</span></button>
+  <button class="tbtn" data-tool="sprinkle">✨<span class="tnm">Посыпка</span></button>
+  <button class="tbtn" data-tool="candle">🕯️<span class="tnm">Свеча</span></button>
+  <button class="tbtn" data-tool="flower">🌸<span class="tnm">Цветок</span></button>
+  <button class="tbtn" data-tool="cream">🍦<span class="tnm">Крем</span></button>
+  <button class="tbtn" data-tool="heart">💖<span class="tnm">Сердце</span></button>
+  <button class="tbtn" data-tool="star">⭐<span class="tnm">Звезда</span></button>
+  <div class="sep"></div>
+  <button class="fcbtn active" data-frost="pink"     style="background:#f48fb1" title="Розовая"></button>
+  <button class="fcbtn"        data-frost="white"    style="background:#f5f5f5;border-color:#ddd" title="Белая"></button>
+  <button class="fcbtn"        data-frost="choco"    style="background:#6d4c41" title="Шоколад"></button>
+  <button class="fcbtn"        data-frost="mint"     style="background:#a5d6a7" title="Мятная"></button>
+  <button class="fcbtn"        data-frost="lavender" style="background:#ce93d8" title="Лавандовая"></button>
+  <button class="fcbtn"        data-frost="vanilla"  style="background:#fff176;border-color:#ddd" title="Ванильная"></button>
+  <button class="fcbtn"        data-frost="sky"      style="background:#81d4fa" title="Голубая"></button>
+  <div class="sep"></div>
+  <button id="undobtn">↩ Отмена</button>
+  <button id="clearbtn">Очистить 🗑️</button>
+  <button id="donebtn">Готово! 🎉</button>
+</div>
+
+<div id="congrats">
+  <h1>🎂✨</h1>
+  <p>Торт получился потрясающим!</p>
+  <button id="restartbtn">Украсить ещё 🎨</button>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+const TOOLBAR_H = 74;
+const FROST_COLORS = {
+  pink:     {body:'#f8bbd0', top:'#f48fb1', rim:'#f06292'},
+  white:    {body:'#fff9f9', top:'#f5f5f5', rim:'#e0e0e0'},
+  choco:    {body:'#6d4c41', top:'#4e342e', rim:'#3e2723'},
+  mint:     {body:'#c8e6c9', top:'#a5d6a7', rim:'#81c784'},
+  lavender: {body:'#e1bee7', top:'#ce93d8', rim:'#ba68c8'},
+  vanilla:  {body:'#fff9c4', top:'#fff176', rim:'#ffee58'},
+  sky:      {body:'#b3e5fc', top:'#81d4fa', rim:'#4fc3f7'},
+};
+
+let W, H, cx, cy;
+let frostKey = 'pink';
+let activeTool = 'strawberry';
+let decorations = []; // {x,y,type}
+let animFrame = 0;
+let celebrating = false;
+
+function resize(){
+  W = canvas.width  = innerWidth;
+  H = canvas.height = innerHeight - TOOLBAR_H;
+  draw();
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ── CAKE GEOMETRY ────────────────────────────────────────────────────────
+function cakeGeom(){
+  cx = W/2;
+  const baseY = H - 40;
+  const tier1W = Math.min(320, W * 0.44);
+  const tier2W = tier1W * 0.64;
+  const tier1H = 130;
+  const tier2H = 100;
+  const tier1Y = baseY - tier1H;
+  const tier2Y = tier1Y - tier2H;
+  const pedW = tier1W * 0.3;
+  const pedH = 28;
+  return {baseY, tier1W, tier2W, tier1H, tier2H, tier1Y, tier2Y, pedW, pedH};
+}
+
+// Check if point (px,py) is inside cake body
+function inCake(px, py){
+  const g = cakeGeom();
+  const hw1 = g.tier1W/2 + 10, hw2 = g.tier2W/2 + 10;
+  const pw = g.pedW/2 + 8;
+  if(py >= g.tier1Y - 10 && py <= g.baseY && Math.abs(px-cx) <= hw1) return true;
+  if(py >= g.tier2Y - 10 && py <= g.tier1Y && Math.abs(px-cx) <= hw2) return true;
+  if(py >= g.baseY && py <= g.baseY + g.pedH && Math.abs(px-cx) <= pw) return true;
+  return false;
+}
+
+// ── DRAW ─────────────────────────────────────────────────────────────────
+function draw(){
+  ctx.clearRect(0, 0, W, H);
+  const g = cakeGeom();
+  const fc = FROST_COLORS[frostKey];
+
+  // Shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(180,80,120,.18)';
+  ctx.shadowBlur = 40;
+  ctx.shadowOffsetY = 18;
+
+  drawTier(g.cx||cx, g.tier1Y, g.tier1W, g.tier1H, fc, true);
+  drawTier(cx, g.tier2Y, g.tier2W, g.tier2H, fc, false);
+  ctx.restore();
+
+  drawPedestal(g);
+  drawTierTop(cx, g.tier1Y, g.tier1W, fc);
+  drawTierTop(cx, g.tier2Y, g.tier2W, fc);
+  drawTopDot(cx, g.tier2Y, fc);
+
+  // Decorations
+  decorations.forEach(d => drawDecor(d));
+
+  // Candle flames animation
+  if(celebrating){
+    drawCelebration();
+  }
+}
+
+function drawTier(x, y, w, h, fc, bottom){
+  const hw = w/2;
+  // Body
+  ctx.beginPath();
+  ctx.moveTo(x - hw, y);
+  ctx.lineTo(x - hw, y + h);
+  ctx.lineTo(x + hw, y + h);
+  ctx.lineTo(x + hw, y);
+  ctx.closePath();
+  ctx.fillStyle = '#f3d0a8'; // biscuit
+  ctx.fill();
+
+  // Frosting coat (sides)
+  ctx.beginPath();
+  ctx.roundRect(x - hw - 4, y - 4, w + 8, h + 4, [6,6,0,0]);
+  ctx.fillStyle = fc.body;
+  ctx.fill();
+
+  // Subtle stripe
+  ctx.beginPath();
+  ctx.roundRect(x - hw - 4, y + h*0.4, w + 8, 10, 0);
+  const grad = ctx.createLinearGradient(0, y+h*0.4, 0, y+h*0.4+10);
+  grad.addColorStop(0, 'rgba(255,255,255,.35)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+}
+
+function drawTierTop(x, y, w, fc){
+  const hw = w/2;
+  // Flat top
+  ctx.beginPath();
+  ctx.ellipse(x, y, hw + 4, 14, 0, 0, Math.PI*2);
+  ctx.fillStyle = fc.top;
+  ctx.fill();
+  ctx.strokeStyle = fc.rim;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Drip blobs
+  const numDrips = Math.floor(w / 28);
+  for(let i=0;i<numDrips;i++){
+    const dx = x - hw + 14 + i*(w/(numDrips-1||1));
+    const dh = 12 + Math.sin(i*1.7)*8;
+    ctx.beginPath();
+    ctx.moveTo(dx-6, y+12);
+    ctx.quadraticCurveTo(dx, y+12+dh, dx+6, y+12);
+    ctx.fillStyle = fc.top;
+    ctx.fill();
+  }
+
+  // Rim dots (pearl border)
+  const ndots = Math.floor(w/18);
+  for(let i=0;i<ndots;i++){
+    const a = (i/(ndots))*Math.PI*2;
+    const rx = x + Math.cos(a)*(hw+4)*0.9;
+    const ry = y + Math.sin(a)*12;
+    ctx.beginPath();
+    ctx.arc(rx, ry, 5, 0, Math.PI*2);
+    ctx.fillStyle = fc.rim;
+    ctx.fill();
+  }
+}
+
+function drawTopDot(x, y, fc){
+  // Swirl on very top
+  ctx.beginPath();
+  ctx.arc(x, y-8, 14, 0, Math.PI*2);
+  ctx.fillStyle = fc.rim;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(x, y-8, 8, 0, Math.PI*2);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+}
+
+function drawPedestal(g){
+  const hw = g.pedW/2;
+  // Stem
+  ctx.beginPath();
+  ctx.roundRect(cx - hw, g.baseY, g.pedW, g.pedH, [0,0,8,8]);
+  const pg = ctx.createLinearGradient(cx-hw, 0, cx+hw, 0);
+  pg.addColorStop(0,'#f8bbd0');pg.addColorStop(.5,'#fff');pg.addColorStop(1,'#f8bbd0');
+  ctx.fillStyle = pg;
+  ctx.fill();
+  // Base plate
+  ctx.beginPath();
+  ctx.ellipse(cx, g.baseY + g.pedH, g.pedW*1.3, 10, 0, 0, Math.PI*2);
+  ctx.fillStyle = '#fce4ec';
+  ctx.fill();
+  ctx.strokeStyle='#f48fb1';ctx.lineWidth=1.5;ctx.stroke();
+  // Table surface
+  ctx.beginPath();
+  ctx.ellipse(cx, g.baseY+g.pedH+10, Math.min(W*0.4,280), 18, 0, 0, Math.PI*2);
+  const tg = ctx.createRadialGradient(cx,g.baseY+g.pedH+10,0,cx,g.baseY+g.pedH+10,280);
+  tg.addColorStop(0,'rgba(255,255,255,.5)');tg.addColorStop(1,'rgba(252,228,236,0)');
+  ctx.fillStyle = tg;
+  ctx.fill();
+}
+
+// ── DRAW DECORATIONS ─────────────────────────────────────────────────────
+const DECOR_EM = {
+  strawberry:'🍓', blueberry:'🫐', cherry:'🍒', kiwi:'🥝',
+  candle:'🕯️', flower:'🌸', cream:'🍦', heart:'💖', star:'⭐',
+};
+
+function drawDecor(d){
+  if(d.type === 'sprinkle'){
+    d.specs.forEach(s=>{
+      ctx.save();
+      ctx.translate(d.x + s.ox, d.y + s.oy);
+      ctx.rotate(s.rot);
+      ctx.fillStyle = s.col;
+      ctx.fillRect(-s.w/2, -3, s.w, 6);
+      ctx.restore();
+    });
+    return;
+  }
+  const em = DECOR_EM[d.type];
+  if(!em) return;
+  ctx.font = `${d.sz}px serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  // Tiny shadow
+  ctx.shadowColor = 'rgba(0,0,0,.18)';
+  ctx.shadowBlur = 4;
+  ctx.shadowOffsetY = 2;
+  ctx.fillText(em, d.x, d.y);
+  ctx.shadowColor = 'transparent';
+}
+
+function drawCelebration(){
+  animFrame++;
+  for(let i=0;i<6;i++){
+    const a = animFrame*0.05 + i/6*Math.PI*2;
+    const r = 80 + Math.sin(animFrame*0.08+i)*30;
+    const g = cakeGeom();
+    const x = cx + Math.cos(a)*r;
+    const y = g.tier2Y - 30 + Math.sin(a*0.7)*20;
+    ctx.font='18px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(['✨','⭐','💖','🌸','🎀','🍬'][i], x, y);
+  }
+}
+
+// ── PLACE DECOR ───────────────────────────────────────────────────────────
+const SPRKCOLORS = ['#f06292','#42a5f5','#ffca28','#66bb6a','#ab47bc','#ff7043','#26c6da'];
+
+function placeDecor(px, py){
+  if(!inCake(px, py)){ setTip('Кликни на торт! 🎂'); return; }
+  if(decorations.length >= 60){ setTip('Торт уже полностью украшен! 🎉'); return; }
+
+  if(activeTool === 'sprinkle'){
+    const specs = [];
+    for(let i=0;i<7;i++){
+      specs.push({
+        ox: (Math.random()-.5)*48,
+        oy: (Math.random()-.5)*28,
+        rot: Math.random()*Math.PI,
+        col: SPRKCOLORS[~~(Math.random()*SPRKCOLORS.length)],
+        w: 10 + Math.random()*14,
+      });
+    }
+    decorations.push({x:px,y:py,type:'sprinkle',specs});
+  } else {
+    const sz = {candle:28,cream:30,flower:28,heart:26,star:26}[activeTool] || 32;
+    decorations.push({x:px,y:py,type:activeTool,sz});
+  }
+  draw();
+  miniSpk(px, py);
+  setTip(({
+    strawberry:'Клубничка! 🍓', blueberry:'Черника! 🫐', cherry:'Вишенка! 🍒',
+    kiwi:'Киви! 🥝', sprinkle:'Посыпка! ✨', candle:'Свечка! 🕯️',
+    flower:'Цветочек! 🌸', cream:'Крем! 🍦', heart:'Сердечко! 💖', star:'Звёздочка! ⭐',
+  })[activeTool] || 'Украшение добавлено!');
+}
+
+// ── EVENTS ────────────────────────────────────────────────────────────────
+canvas.addEventListener('click', e=>{
+  if(celebrating) return;
+  const rect = canvas.getBoundingClientRect();
+  placeDecor(e.clientX - rect.left, e.clientY - rect.top);
+});
+
+// Drag to paint sprinkles
+let dragging = false;
+canvas.addEventListener('mousedown', ()=>{ dragging=true; });
+canvas.addEventListener('mouseup',   ()=>{ dragging=false; });
+canvas.addEventListener('mousemove', e=>{
+  if(!dragging || celebrating) return;
+  if(activeTool !== 'sprinkle') return;
+  const rect = canvas.getBoundingClientRect();
+  placeDecor(e.clientX - rect.left, e.clientY - rect.top);
+});
+
+document.querySelectorAll('.tbtn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    activeTool = btn.dataset.tool;
+    setTip('Инструмент: '+btn.title+' — кликай по торту!');
+  });
+});
+
+document.querySelectorAll('.fcbtn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.fcbtn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    frostKey = btn.dataset.frost;
+    draw();
+    setTip('Глазурь: '+btn.title+' 🎨');
+  });
+});
+
+document.getElementById('undobtn').addEventListener('click', ()=>{
+  if(decorations.length){ decorations.pop(); draw(); setTip('Отменено ↩'); }
+});
+
+document.getElementById('clearbtn').addEventListener('click', ()=>{
+  decorations = [];
+  celebrating = false;
+  draw();
+  setTip('Торт очищен — начни заново! 🎂');
+});
+
+document.getElementById('donebtn').addEventListener('click', ()=>{
+  celebrating = true;
+  for(let i=0;i<28;i++) setTimeout(bigSpk, i*70);
+  setTimeout(()=>document.getElementById('congrats').classList.add('show'), 1600);
+  // Animate celebration on canvas
+  (function celebLoop(){
+    if(!celebrating) return;
+    draw();
+    requestAnimationFrame(celebLoop);
+  })();
+});
+
+document.getElementById('restartbtn').addEventListener('click', ()=>{
+  document.getElementById('congrats').classList.remove('show');
+  decorations = [];
+  celebrating = false;
+  animFrame = 0;
+  draw();
+  setTip('🎂 Укрась новый торт!');
+});
+
+// ── SPARKLES ─────────────────────────────────────────────────────────────
+const SPKEM = ['🌸','⭐','✨','🍓','💖','🎀','🌷','💫','🍬','🎊'];
+function bigSpk(){
+  const s = document.createElement('div'); s.className='sparkle';
+  s.textContent = SPKEM[~~(Math.random()*SPKEM.length)];
+  s.style.left=(60+Math.random()*(innerWidth-120))+'px';
+  s.style.top =(40+Math.random()*(innerHeight-160))+'px';
+  document.body.appendChild(s); setTimeout(()=>s.remove(),1000);
+}
+function miniSpk(x,y){
+  const s=document.createElement('div'); s.className='sparkle';
+  s.textContent=SPKEM[~~(Math.random()*SPKEM.length)];
+  s.style.fontSize='18px'; s.style.left=x+'px'; s.style.top=y+'px';
+  document.body.appendChild(s); setTimeout(()=>s.remove(),850);
+}
+
+// ── TIP ───────────────────────────────────────────────────────────────────
+let tipT;
+function setTip(t){
+  const el=document.getElementById('tip');
+  el.textContent=t;el.style.opacity='1';
+  clearTimeout(tipT);tipT=setTimeout(()=>el.style.opacity='.5',4500);
+}
+
+// ── ANIMATE (just for redraw on resize) ──────────────────────────────────
+draw();
+</script>
+</body>
+</html>
